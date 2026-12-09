@@ -1,8 +1,10 @@
 
 from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
 from car import Car
 from garage import Garage
 from repair import Repair
+from diagnostics import diagnose
 
 app = FastAPI(
     title="AUTOHUB",
@@ -12,6 +14,10 @@ app = FastAPI(
 
 garage = Garage()
 repairs = []
+
+
+class DiagnosticRequest(BaseModel):
+    symptom: str
 
 
 @app.get("/")
@@ -50,7 +56,6 @@ def get_car(car_id: int):
 def add_repair(repair: Repair):
     if garage.get_car(repair.car_id) is None:
         raise HTTPException(404, "Автомобиль не найден")
-
     repair.id = len(repairs) + 1
     repairs.append(repair)
     return repair
@@ -60,8 +65,14 @@ def add_repair(repair: Repair):
 def get_repairs(car_id: int):
     if garage.get_car(car_id) is None:
         raise HTTPException(404, "Автомобиль не найден")
-
     return [
         repair for repair in repairs
         if repair.car_id == car_id
     ]
+
+
+@app.post("/diagnostics")
+def run_diagnostics(request: DiagnosticRequest):
+    if not request.symptom.strip():
+        raise HTTPException(400, "Опиши неисправность")
+    return diagnose(request.symptom)
