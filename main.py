@@ -2,6 +2,7 @@
 from fastapi import FastAPI, HTTPException
 from car import Car
 from garage import Garage
+from repair import Repair
 
 app = FastAPI(
     title="AUTOHUB",
@@ -10,6 +11,7 @@ app = FastAPI(
 )
 
 garage = Garage()
+repairs = []
 
 
 @app.get("/")
@@ -40,8 +42,26 @@ def get_cars():
 def get_car(car_id: int):
     car = garage.get_car(car_id)
     if car is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Автомобиль не найден"
-        )
+        raise HTTPException(404, "Автомобиль не найден")
     return car
+
+
+@app.post("/repairs")
+def add_repair(repair: Repair):
+    if garage.get_car(repair.car_id) is None:
+        raise HTTPException(404, "Автомобиль не найден")
+
+    repair.id = len(repairs) + 1
+    repairs.append(repair)
+    return repair
+
+
+@app.get("/repairs/{car_id}")
+def get_repairs(car_id: int):
+    if garage.get_car(car_id) is None:
+        raise HTTPException(404, "Автомобиль не найден")
+
+    return [
+        repair for repair in repairs
+        if repair.car_id == car_id
+    ]
